@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Gateway Console — Secure API Access</title>
+    <meta name="description"
+        content="API Gateway Console — Authenticate, visualize the auth flow, and explore Traffic Fines, Gold Prices, and Weather APIs through a secured gateway.">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <!-- ── LOGIN ─────────────────────────────────────────── -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-container">
+            <div class="login-brand">
+                <div class="brand-icon">🚪</div>
+                <h1>API Gateway Console</h1>
+                <p>Authenticate with the Identity Provider to access secured APIs</p>
+            </div>
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="admin" autocomplete="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="admin123" autocomplete="current-password"
+                        required>
+                </div>
+                <button type="submit" id="loginBtn" class="btn-login">
+                    <span class="btn-text">Sign In with Identity Provider</span>
+                </button>
+                <div id="loginError" class="login-error" style="display:none"></div>
+            </form>
+            <div class="login-hint">
+                <p>Demo accounts: <code>admin / admin123</code> or <code>user / user123</code></p>
+                <p style="margin-top:8px;font-size:0.75rem;color:#555">Credentials are sent to
+                    <code>http://localhost:3001/auth/login</code> (Identity Provider)</p>
+            </div>
+        </div>
+        <!-- Architecture overview on login page -->
+        <div class="login-arch">
+            <h3>🏗️ System Architecture</h3>
+            <div class="arch-flow">
+                <div class="arch-node"><span class="arch-emoji">🌐</span><span class="arch-name">Browser</span><span
+                        class="arch-port">:5173</span></div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node"><span class="arch-emoji">🔐</span><span class="arch-name">IdP</span><span
+                        class="arch-port">:3001</span></div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node"><span class="arch-emoji">🚪</span><span class="arch-name">Gateway</span><span
+                        class="arch-port">:3002</span></div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node"><span class="arch-emoji">⚙️</span><span class="arch-name">APIs</span><span
+                        class="arch-port">:3003</span></div>
+            </div>
+            <p>You authenticate → get a JWT → call APIs through the Gateway → Gateway validates your token → proxies to
+                backend</p>
+        </div>
+    </div>
+
+    <!-- ── DASHBOARD ────────────────────────────────────── -->
+    <div id="dashboard" class="dashboard" style="display:none">
+        <header class="topbar">
+            <div class="topbar-left">
+                <div class="brand-mini">🚪 API Gateway Console</div>
+            </div>
+            <div class="topbar-right">
+                <div class="user-info">
+                    <span class="user-avatar" id="userAvatar">A</span>
+                    <span id="userName">admin</span>
+                    <span class="user-role" id="userRole">admin</span>
+                </div>
+                <div class="admin-links">
+                    <a href="http://localhost:3001/admin" target="_blank" class="admin-link idp">🔐 IdP Admin</a>
+                    <a href="http://localhost:3002/admin" target="_blank" class="admin-link gw">🚪 Gateway Admin</a>
+                </div>
+                <button id="logoutBtn" class="btn-logout">Logout</button>
+            </div>
+        </header>
+
+        <!-- Flow Visualization -->
+        <section class="flow-section">
+            <div class="section-header">
+                <h2 class="section-title">🔄 Live Request Flow</h2>
+                <p class="section-desc">Watch the complete auth + API flow in real-time. Every step is visualized as
+                    your request travels from browser → IdP → Gateway → Backend.</p>
+            </div>
+            <div class="flow-pipeline">
+                <div class="flow-node" id="flowBrowser">
+                    <div class="flow-icon">🌐</div>
+                    <div class="flow-label">Browser</div>
+                    <div class="flow-sublabel">Client App</div>
+                    <div class="flow-detail" id="flowBrowserDetail">Ready</div>
+                </div>
+                <div class="flow-arrow" id="flowArrow1">
+                    <div class="flow-arrow-line"></div>
+                    <div class="flow-arrow-label" id="flowArrow1Label"></div>
+                </div>
+                <div class="flow-node" id="flowIdP">
+                    <div class="flow-icon">🔐</div>
+                    <div class="flow-label">Identity Provider</div>
+                    <div class="flow-sublabel">localhost:3001</div>
+                    <div class="flow-detail" id="flowIdPDetail">Waiting</div>
+                </div>
+                <div class="flow-arrow" id="flowArrow2">
+                    <div class="flow-arrow-line"></div>
+                    <div class="flow-arrow-label" id="flowArrow2Label"></div>
+                </div>
+                <div class="flow-node" id="flowGateway">
+                    <div class="flow-icon">🚪</div>
+                    <div class="flow-label">API Gateway</div>
+                    <div class="flow-sublabel">localhost:3002</div>
+                    <div class="flow-detail" id="flowGatewayDetail">Waiting</div>
+                </div>
+                <div class="flow-arrow" id="flowArrow3">
+                    <div class="flow-arrow-line"></div>
+                    <div class="flow-arrow-label" id="flowArrow3Label"></div>
+                </div>
+                <div class="flow-node" id="flowBackend">
+                    <div class="flow-icon">⚙️</div>
+                    <div class="flow-label">Backend APIs</div>
+                    <div class="flow-sublabel">localhost:3003</div>
+                    <div class="flow-detail" id="flowBackendDetail">Waiting</div>
+                </div>
+            </div>
+            <div class="flow-status" id="flowStatus">
+                <span class="flow-status-text">Idle — Select an API below and click Fetch to see the flow animate</span>
+            </div>
+            <!-- Flow step-by-step log -->
+            <div class="flow-log" id="flowLog"></div>
+        </section>
+
+        <!-- Token Inspector (always expanded after login) -->
+        <section class="token-section" id="tokenSection">
+            <div class="token-header" onclick="toggleTokenSection()">
+                <h2 class="section-title">🎫 JWT Token Inspector</h2>
+                <span class="token-toggle" id="tokenToggle">▲</span>
+            </div>
+            <div class="token-body" id="tokenBody">
+                <p class="section-desc" style="padding:0 28px 12px">Your access token decoded. This JWT was signed by
+                    the IdP's private key and will be verified by the Gateway using the IdP's public key (JWKS).</p>
+                <div class="token-grid">
+                    <div class="token-card">
+                        <h3>🔴 JWT Header <span class="token-part-label">(Part 1 of 3)</span></h3>
+                        <p class="token-help">Specifies the signing algorithm (RS256) and key identifier (kid). The
+                            Gateway uses the kid to find the right public key.</p>
+                        <pre id="tokenHeader" class="token-pre">—</pre>
+                    </div>
+                    <div class="token-card">
+                        <h3>🟣 JWT Payload <span class="token-part-label">(Part 2 of 3)</span></h3>
+                        <p class="token-help">Contains claims about the user: who they are (sub), their role, issuer,
+                            audience, and when the token expires.</p>
+                        <pre id="tokenPayload" class="token-pre">—</pre>
+                    </div>
+                    <div class="token-card">
+                        <h3>🟢 JWT Signature <span class="token-part-label">(Part 3 of 3)</span></h3>
+                        <p class="token-help">The cryptographic signature created by the IdP's private key. The Gateway
+                            verifies this using the public key from JWKS. If even 1 character of the header or payload
+                            is modified, this signature will be invalid.</p>
+                        <pre id="tokenSignature" class="token-pre">—</pre>
+                    </div>
+                    <div class="token-card expiry-card">
+                        <h3>⏱️ Token Validity</h3>
+                        <div class="token-validity-grid">
+                            <div><span class="tv-label">Issued At</span><span class="tv-value"
+                                    id="tokenIssuedAt">—</span></div>
+                            <div><span class="tv-label">Expires At</span><span class="tv-value"
+                                    id="tokenExpiresAt">—</span></div>
+                            <div><span class="tv-label">Time Remaining</span><span class="tv-value" id="tokenCountdown"
+                                    style="color:var(--success)">—</span></div>
+                            <div><span class="tv-label">Issuer (iss)</span><span class="tv-value" id="tokenIssuer"
+                                    style="color:var(--accent-primary)">—</span></div>
+                            <div><span class="tv-label">Audience (aud)</span><span class="tv-value" id="tokenAudience"
+                                    style="color:var(--accent-primary)">—</span></div>
+                            <div><span class="tv-label">Algorithm</span><span class="tv-value" id="tokenAlgorithm"
+                                    style="color:var(--accent-primary)">—</span></div>
+                        </div>
+                    </div>
+                </div>
+                <details class="raw-token-details">
+                    <summary>View full raw JWT string</summary>
+                    <pre id="tokenRaw" class="token-pre raw">—</pre>
+                </details>
+            </div>
+        </section>
+
+        <!-- API Services -->
+        <section class="api-section">
+            <div class="section-header">
+                <h2 class="section-title">📡 API Services</h2>
+                <p class="section-desc">All API calls go through the Gateway at <code>localhost:3002</code>. The Gateway
+                    validates your JWT before proxying to the backend at <code>localhost:3003</code>.</p>
+            </div>
+            <div class="api-tabs">
+                <button class="api-tab active" data-tab="fines" onclick="switchTab('fines')">🚗 Traffic Fines</button>
+                <button class="api-tab" data-tab="gold" onclick="switchTab('gold')">💰 Gold Prices</button>
+                <button class="api-tab" data-tab="weather" onclick="switchTab('weather')">🌤️ Weather</button>
+            </div>
+
+            <div class="api-panel active" id="panel-fines">
+                <div class="panel-header">
+                    <div>
+                        <h3>Traffic Fines Lookup</h3>
+                        <p class="panel-route">GET /api/fines → Gateway validates → Backend responds</p>
+                    </div>
+                    <button class="btn-fetch" onclick="fetchFines()">⚡ Fetch Fines</button>
+                </div>
+                <div class="panel-content" id="finesContent">
+                    <div class="panel-placeholder">Click <strong>Fetch Fines</strong> to send a request through the API
+                        Gateway</div>
+                </div>
+            </div>
+
+            <div class="api-panel" id="panel-gold">
+                <div class="panel-header">
+                    <div>
+                        <h3>Gold Prices</h3>
+                        <p class="panel-route">GET /api/gold/{karat} → Gateway validates → Backend responds</p>
+                    </div>
+                    <div class="gold-tabs">
+                        <button class="gold-tab active" onclick="fetchGold('24k')">24K</button>
+                        <button class="gold-tab" onclick="fetchGold('22k')">22K</button>
+                        <button class="gold-tab" onclick="fetchGold('18k')">18K</button>
+                        <button class="gold-tab" onclick="fetchGoldAll()">All</button>
+                    </div>
+                </div>
+                <div class="panel-content" id="goldContent">
+                    <div class="panel-placeholder">Select a karat to fetch gold prices through the API Gateway</div>
+                </div>
+            </div>
+
+            <div class="api-panel" id="panel-weather">
+                <div class="panel-header">
+                    <div>
+                        <h3>Weather Report</h3>
+                        <p class="panel-route">GET /api/weather/{country} → Gateway validates → Backend responds</p>
+                    </div>
+                    <div class="weather-controls">
+                        <button class="btn-country active" data-country="uae" onclick="fetchWeather('uae')">🇦🇪
+                            UAE</button>
+                        <button class="btn-country" data-country="india" onclick="fetchWeather('india')">🇮🇳
+                            India</button>
+                    </div>
+                </div>
+                <div class="panel-content" id="weatherContent">
+                    <div class="panel-placeholder">Select a country to fetch weather data through the API Gateway</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Response Inspector -->
+        <section class="response-section">
+            <h2 class="section-title">📋 Last API Response</h2>
+            <p class="section-desc">Raw HTTP response details from the Gateway. Check the headers for
+                <code>x-gateway: api-gateway</code> and <code>x-gateway-validated: true</code> — proof the Gateway
+                processed your request.</p>
+            <div class="response-meta" id="responseMeta" style="display:none">
+                <span class="meta-badge" id="responseMethod">GET</span>
+                <span class="meta-url" id="responseUrl">/api/fines</span>
+                <span class="meta-status" id="responseStatus">200</span>
+                <span class="meta-time" id="responseTime">0ms</span>
+                <span class="meta-gateway" id="responseGateway"></span>
+            </div>
+            <pre class="response-pre" id="responseBody">— No request made yet —</pre>
+        </section>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>

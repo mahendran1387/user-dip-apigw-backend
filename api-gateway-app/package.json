@@ -1,0 +1,18 @@
+{
+  "name": "api-gateway-app",
+  "version": "1.0.0",
+  "description": "Full-stack API Gateway with Identity Provider, Backend APIs, and Flow Visualization",
+  "scripts": {
+    "start:idp": "node idp-server/server.js",
+    "start:gateway": "node api-gateway/server.js",
+    "start:apis": "node backend-apis/server.js",
+    "start:frontend": "npx -y serve frontend -l 5173 --cors",
+    "dev": "npx -y concurrently -n IDP,GATEWAY,APIS,FRONTEND -c blue,green,yellow,magenta \"npm run start:idp\" \"npm run start:gateway\" \"npm run start:apis\" \"npm run start:frontend\""
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "http-proxy-middleware": "^3.0.0",
+    "jose": "^5.2.0"
+  }
+}
