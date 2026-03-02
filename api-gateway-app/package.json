@@ -1,8 +1,9 @@
 {
   "name": "api-gateway-app",
-  "version": "1.0.0",
-  "description": "Full-stack API Gateway with Identity Provider, Backend APIs, and Flow Visualization",
+  "version": "2.0.0",
+  "description": "Full-stack API Gateway with mTLS, Client Credentials, Identity Provider, and Flow Visualization",
   "scripts": {
+    "generate-certs": "node certs/generate-certs.js",
     "start:idp": "node idp-server/server.js",
     "start:gateway": "node api-gateway/server.js",
     "start:apis": "node backend-apis/server.js",
@@ -13,6 +14,7 @@
     "cors": "^2.8.5",
     "express": "^4.18.2",
     "http-proxy-middleware": "^3.0.0",
-    "jose": "^5.2.0"
+    "jose": "^5.2.0",
+    "node-forge": "^1.3.1"
   }
 }

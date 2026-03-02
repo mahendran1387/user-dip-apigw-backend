@@ -40,7 +40,8 @@
             <div class="login-hint">
                 <p>Demo accounts: <code>admin / admin123</code> or <code>user / user123</code></p>
                 <p style="margin-top:8px;font-size:0.75rem;color:#555">Credentials are sent to
-                    <code>http://localhost:3001/auth/login</code> (Identity Provider)</p>
+                    <code>http://localhost:3001/auth/login</code> (Identity Provider)
+                </p>
             </div>
         </div>
         <!-- Architecture overview on login page -->
@@ -79,19 +80,47 @@
                 <div class="admin-links">
                     <a href="http://localhost:3001/admin" target="_blank" class="admin-link idp">🔐 IdP Admin</a>
                     <a href="http://localhost:3002/admin" target="_blank" class="admin-link gw">🚪 Gateway Admin</a>
+                    <a href="http://localhost:3003/admin" target="_blank" class="admin-link gw"
+                        style="border-color:rgba(245,158,11,0.3);color:#fbbf24">⚙️ Backend Admin</a>
+                    <a href="http://localhost:3004/admin" target="_blank" class="admin-link gw"
+                        style="border-color:rgba(239,68,68,0.3);color:#f87171">🤖 MCP Admin</a>
                 </div>
                 <button id="logoutBtn" class="btn-logout">Logout</button>
             </div>
         </header>
 
+        <!-- Flow Mode Toggle -->
+        <section class="flow-mode-section">
+            <div class="flow-mode-toggle">
+                <button class="flow-mode-btn active" id="flowModeC2B" onclick="setFlowMode('c2b')">
+                    <span class="flow-mode-icon">👤</span>
+                    <span class="flow-mode-label">C2B — User Flow</span>
+                    <span class="flow-mode-desc">User authenticates → JWT → Gateway validates → Backend</span>
+                </button>
+                <button class="flow-mode-btn" id="flowModeB2B" onclick="setFlowMode('b2b')">
+                    <span class="flow-mode-icon">🏢</span>
+                    <span class="flow-mode-label">B2B — System Flow</span>
+                    <span class="flow-mode-desc">System uses client_credentials → machine token → Backend</span>
+                </button>
+                <button class="flow-mode-btn" id="flowModeAgent" onclick="setFlowMode('agent')">
+                    <span class="flow-mode-icon">🤖</span>
+                    <span class="flow-mode-label">AI Agent — MCP Flow</span>
+                    <span class="flow-mode-desc">User → AI Agent → Token Exchange (RFC 8693) → Gateway → Backend</span>
+                </button>
+            </div>
+        </section>
+
         <!-- Flow Visualization -->
         <section class="flow-section">
             <div class="section-header">
-                <h2 class="section-title">🔄 Live Request Flow</h2>
-                <p class="section-desc">Watch the complete auth + API flow in real-time. Every step is visualized as
+                <h2 class="section-title" id="flowTitle">🔄 Live Request Flow — C2B (User-Initiated)</h2>
+                <p class="section-desc" id="flowDesc">Watch the complete auth + API flow in real-time. Every step is
+                    visualized as
                     your request travels from browser → IdP → Gateway → Backend.</p>
             </div>
-            <div class="flow-pipeline">
+
+            <!-- C2B Flow Pipeline -->
+            <div class="flow-pipeline" id="flowPipelineC2B">
                 <div class="flow-node" id="flowBrowser">
                     <div class="flow-icon">🌐</div>
                     <div class="flow-label">Browser</div>
@@ -129,11 +158,129 @@
                     <div class="flow-detail" id="flowBackendDetail">Waiting</div>
                 </div>
             </div>
+
+            <!-- B2B Flow Pipeline -->
+            <div class="flow-pipeline" id="flowPipelineB2B" style="display:none">
+                <div class="flow-node" id="b2bSystem">
+                    <div class="flow-icon">🤖</div>
+                    <div class="flow-label">System Client</div>
+                    <div class="flow-sublabel">Service</div>
+                    <div class="flow-detail" id="b2bSystemDetail">Ready</div>
+                </div>
+                <div class="flow-arrow" id="b2bArrow1">
+                    <div class="flow-arrow-line"></div>
+                    <div class="flow-arrow-label" id="b2bArrow1Label"></div>
+                </div>
+                <div class="flow-node" id="b2bIdP">
+                    <div class="flow-icon">🔐</div>
+                    <div class="flow-label">Identity Provider</div>
+                    <div class="flow-sublabel">localhost:3001</div>
+                    <div class="flow-detail" id="b2bIdPDetail">Waiting</div>
+                </div>
+                <div class="flow-arrow" id="b2bArrow2">
+                    <div class="flow-arrow-line"></div>
+                    <div class="flow-arrow-label" id="b2bArrow2Label"></div>
+                </div>
+                <div class="flow-node" id="b2bGateway">
+                    <div class="flow-icon">🚪</div>
+                    <div class="flow-label">API Gateway</div>
+                    <div class="flow-sublabel">localhost:3002 /b2b</div>
+                    <div class="flow-detail" id="b2bGatewayDetail">Waiting</div>
+                </div>
+                <div class="flow-arrow" id="b2bArrow3">
+                    <div class="flow-arrow-line"></div>
+                    <div class="flow-arrow-label" id="b2bArrow3Label"></div>
+                </div>
+                <div class="flow-node" id="b2bBackend">
+                    <div class="flow-icon">⚙️</div>
+                    <div class="flow-label">Backend APIs</div>
+                    <div class="flow-sublabel">localhost:3003</div>
+                    <div class="flow-detail" id="b2bBackendDetail">Waiting</div>
+                </div>
+            </div>
+
+            <!-- AI Agent Flow Pipeline -->
+            <div class="flow-pipeline" id="flowPipelineAgent" style="display:none">
+                <div class="flow-node" id="agentUser">
+                    <div class="flow-icon">👤</div>
+                    <div class="flow-label">User</div>
+                    <div class="flow-sublabel">Natural Language</div>
+                    <div class="flow-detail" id="agentUserDetail">Ready</div>
+                </div>
+                <div class="flow-arrow" id="agentArrow1">
+                    <div class="flow-arrow-line"></div>
+                    <div class="flow-arrow-label" id="agentArrow1Label"></div>
+                </div>
+                <div class="flow-node" id="agentMCP">
+                    <div class="flow-icon">🤖</div>
+                    <div class="flow-label">MCP Server</div>
+                    <div class="flow-sublabel">localhost:3004</div>
+                    <div class="flow-detail" id="agentMCPDetail">Waiting</div>
+                </div>
+                <div class="flow-arrow" id="agentArrow2">
+                    <div class="flow-arrow-line"></div>
+                    <div class="flow-arrow-label" id="agentArrow2Label"></div>
+                </div>
+                <div class="flow-node" id="agentIdP">
+                    <div class="flow-icon">🔐</div>
+                    <div class="flow-label">IdP Token Exchange</div>
+                    <div class="flow-sublabel">RFC 8693</div>
+                    <div class="flow-detail" id="agentIdPDetail">Waiting</div>
+                </div>
+                <div class="flow-arrow" id="agentArrow3">
+                    <div class="flow-arrow-line"></div>
+                    <div class="flow-arrow-label" id="agentArrow3Label"></div>
+                </div>
+                <div class="flow-node" id="agentGateway">
+                    <div class="flow-icon">🚪</div>
+                    <div class="flow-label">API Gateway</div>
+                    <div class="flow-sublabel">localhost:3002</div>
+                    <div class="flow-detail" id="agentGatewayDetail">Waiting</div>
+                </div>
+                <div class="flow-arrow" id="agentArrow4">
+                    <div class="flow-arrow-line"></div>
+                    <div class="flow-arrow-label" id="agentArrow4Label"></div>
+                </div>
+                <div class="flow-node" id="agentBackend">
+                    <div class="flow-icon">⚙️</div>
+                    <div class="flow-label">Backend APIs</div>
+                    <div class="flow-sublabel">localhost:3003</div>
+                    <div class="flow-detail" id="agentBackendDetail">Waiting</div>
+                </div>
+            </div>
+
             <div class="flow-status" id="flowStatus">
                 <span class="flow-status-text">Idle — Select an API below and click Fetch to see the flow animate</span>
             </div>
             <!-- Flow step-by-step log -->
             <div class="flow-log" id="flowLog"></div>
+        </section>
+
+        <!-- AI Agent Chat Interface (shown in agent mode) -->
+        <section class="agent-chat-section" id="agentChatSection" style="display:none">
+            <div class="section-header">
+                <h2 class="section-title">💬 AI Agent Chat</h2>
+                <p class="section-desc">Type a natural language query. The AI Agent will parse your intent, exchange
+                    tokens via RFC 8693, and call the Gateway API on your behalf.</p>
+            </div>
+            <div class="chat-container" id="chatContainer">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="chat-bubble agent">
+                        <div class="chat-bubble-name">🤖 AI Agent</div>
+                        <div class="chat-bubble-text">Hello! I can access APIs on your behalf through Token Exchange.
+                            Try asking me:
+                            <br>• "Show me my traffic fines"
+                            <br>• "What's the 24k gold price?"
+                            <br>• "Weather in India"
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-input-row">
+                    <input type="text" id="chatInput" class="chat-input" placeholder="Ask the AI Agent anything..."
+                        onkeydown="if(event.key==='Enter') sendAgentChat()">
+                    <button class="chat-send-btn" onclick="sendAgentChat()">Send →</button>
+                </div>
+            </div>
         </section>
 
         <!-- Token Inspector (always expanded after login) -->
@@ -259,7 +406,8 @@
             <h2 class="section-title">📋 Last API Response</h2>
             <p class="section-desc">Raw HTTP response details from the Gateway. Check the headers for
                 <code>x-gateway: api-gateway</code> and <code>x-gateway-validated: true</code> — proof the Gateway
-                processed your request.</p>
+                processed your request.
+            </p>
             <div class="response-meta" id="responseMeta" style="display:none">
                 <span class="meta-badge" id="responseMethod">GET</span>
                 <span class="meta-url" id="responseUrl">/api/fines</span>
